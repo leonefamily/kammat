@@ -1181,10 +1181,9 @@ def get_ordered_shapes(
             for end in ends:
                 paths.extend(nx.all_simple_edge_paths(graph, start, end))
         if not paths:
-            if not paths:
-                all_paths = nx.single_source_shortest_path(graph, start)
-                farthest = max(all_paths, key=lambda x: len(all_paths[x]))
-                raise RuntimeError(f'Path breakes at {farthest[::-1]}')
+            all_paths = nx.single_source_shortest_path(graph, start)
+            farthest = max(all_paths, key=lambda x: len(all_paths[x]))
+            raise RuntimeError(f'Path breakes at {farthest[::-1]}')
 
     shapes = []
     max_path = max(paths, key=len)
@@ -1249,31 +1248,48 @@ def get_routes(
         except IndexError:
             raise ValueError(f'{rid} {dr} not in route info table')
 
-        start_shape_df = sub_gdf[sub_gdf['seg_type'] == 'start']
-        end_shape_df = sub_gdf[sub_gdf['seg_type'] == 'end']
-        if len(start_shape_df) != 1:
-            raise RuntimeError(
-                f'There must be exactly one start segment in every route direction ({rid} {dr})'
+        if len(sub_gdf) == 1:
+            startend_row = sub_gdf.iloc[0]
+            if startend_row['seg_type'] != 'startend':
+                raise RuntimeError(
+                    f'If route consists of one segment, it must be named `startend` ({rid} {dr})'
+                )
+            start_shape = list(startend_row.geometry.coords)
+            starts = start_shape[0], start_shape[-1]
+            ends = starts
+            shapes = get_ordered_shapes(
+                starts,
+                ends,
+                sub_gdf,
+                stops_list,
+                is_circle=route_info['is_circle']
             )
-        if len(end_shape_df) != 1:
-            raise RuntimeError(
-                f'There must be exactly one end segment in every route direction ({rid} {dr})'
+        else:
+            start_shape_df = sub_gdf[sub_gdf['seg_type'] == 'start']
+            end_shape_df = sub_gdf[sub_gdf['seg_type'] == 'end']
+            if len(start_shape_df) != 1:
+                raise RuntimeError(
+                    f'There must be exactly one start segment in every route direction ({rid} {dr})'
+                )
+            if len(end_shape_df) != 1:
+                raise RuntimeError(
+                    f'There must be exactly one end segment in every route direction ({rid} {dr})'
+                )
+            start_shape = list(start_shape_df.iloc[0].geometry.coords)
+            starts = start_shape[0], start_shape[-1]
+            end_shape = list(end_shape_df.iloc[0].geometry.coords)
+            ends = end_shape[0], end_shape[-1]
+            shapes = get_ordered_shapes(
+                starts,
+                ends,
+                sub_gdf,
+                stops_list,
+                is_circle=route_info['is_circle']
             )
-        start_shape = list(start_shape_df.iloc[0].geometry.coords)
-        starts = start_shape[0], start_shape[-1]
-        end_shape = list(end_shape_df.iloc[0].geometry.coords)
-        ends = end_shape[0], end_shape[-1]
-        shapes = get_ordered_shapes(
-            starts,
-            ends,
-            sub_gdf,
-            stops_list,
-            is_circle=route_info['is_circle']
-        )
-        if not shapes:
-            raise RuntimeError(
-                f'Start and end segment are disconnected ({rid} {dr})'
-            )
+            if not shapes:
+                raise RuntimeError(
+                    f'Start and end segment are disconnected ({rid} {dr})'
+                )
 
         route = Route(
             shapes=shapes,

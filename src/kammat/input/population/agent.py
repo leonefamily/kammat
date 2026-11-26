@@ -589,7 +589,7 @@ class Agent:
                         f'Agent home {self.home_facility} {self.home_geom}. '
                         f'This should not normally happen, something is misconfigured.\n'
                         f'Filtered facilities capacity {filtered_cls["capacity"].sum()}, '
-                        f'without filtering: {facilities[next_act_l]["capacity"].sum()}'
+                        f'without filtering: {facilities[next_act_l]["capacity"].sum()}\n'
                     )
                     if refiller is not None:
                         if next_act_l in v.capacity_split_affected:
@@ -597,7 +597,7 @@ class Agent:
                             if next_act_l not in refiller:
                                 exc_str += "Refilling was turned on, and it ran out of options"
                             else:
-                                exc_str += f"Refilling was turned on, and there are still {len(refiller['next_act_l'])} options"
+                                exc_str += f"Refilling was turned on, and there are still {len(refiller[next_act_l])} refills"
                         else:
                             exc_str += "Refilling was turned on, but didn't affect this activity"
                     else:
@@ -2989,7 +2989,8 @@ def handle_and_write_regular_agents(
         include_teleported: bool = False,
         action_on_lacking_capacity: Literal['error', 'warn', 'increase'] = 'warn',
         reserved_ratio: float = 0.1,
-        incremental_capacity_allocation_parts: int = 1
+        incremental_capacity_allocation_parts: int = 1,
+        action_on_agent_error: Literal['continue', 'bail'] = 'continue'
 ) -> List[Agent]:
     """
     Process and write all passed agents according to conditions in helpers
@@ -3026,6 +3027,14 @@ def handle_and_write_regular_agents(
         Number of parts that affected facilities' capacities will be split into
         and added back incrementally after previous batch runs out. The default
         is 1. If number of parts is 1 or less, no split will be done.
+    action_on_agent_error : Literal['continue', 'bail'], optional
+        Use `continue` to skip failed agent and continue processing.
+        Use `bail` to stop processing after first error and return the current
+        state of agents' list, where the ones after failed agents will be also
+        considered failed.
+        Unprocessed agents have string `failed` in their agent.info, and are
+        unusable for simulations.
+        The default is 'continue'.
 
     Returns
     -------
@@ -3076,21 +3085,30 @@ def handle_and_write_regular_agents(
             )
         except Exception:
             agent.error = traceback.format_exc()
-            logging.error(
-                f'Process {process} failed on agent {i} with error:\n'
-                f'{"-" * 36}\n{agent.error}'
-                f'{"-" * 36}\nBailing from process {process}' +
-                f' with {i} handled agents and'
-                f' {len(agents_list[i:])} unhandled. Agent that failed: '
-                f'{agent.info} {agent}'
-            )
-            for a in agents_list[i:]:
-                a.info = 'failed'
-            if report_every != 0:
-                report_progress(
-                    progress=round(i * 100 / len(agents_list), 2)
+            if action_on_agent_error == 'bail':
+                logging.error(
+                    f'Process {process} failed on agent {i} with error:\n'
+                    f'{"-" * 36}\n{agent.error}'
+                    f'{"-" * 36}\nBailing from process {process}' +
+                    f' with {i} handled agents and'
+                    f' {len(agents_list[i:])} unhandled. Agent that failed: '
+                    f'{agent.info} {agent}'
                 )
-            return agents_list
+                for a in agents_list[i:]:
+                    a.info = 'failed'
+                if report_every != 0:
+                    report_progress(
+                        progress=round(i * 100 / len(agents_list), 2)
+                    )
+                return agents_list
+            elif action_on_agent_error == 'continue':
+                logging.error(
+                    f'Process {process} failed on agent {i} with error:\n'
+                    f'{"-" * 36}\n{agent.error}'
+                    f'{"-" * 36}\nAgent that failed: '
+                    f'{agent.info} {agent}. Continuing anyway'
+                )
+                agent.info = 'failed'
 
         if announce_every != 0 and i % announce_every == 0 and i > 0:
             eta = (

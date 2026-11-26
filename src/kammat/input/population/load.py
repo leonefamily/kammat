@@ -139,8 +139,12 @@ def handle_population(
             pickle_path=pickle_path
         )
     if xml_path is not None:
+        # remove failed agents for population to still be usable in simulation
         write_agents(
-            agents_list=population['additional'] + population['regular'],
+            agents_list=(
+                [a for a in population['additional'] if a.info != 'failed'] +
+                population['regular']
+            ),
             file=xml_path,
             including_start_end=True
         )
@@ -162,6 +166,7 @@ def handle_population(
             f'{len(population["regular"])} agents from `regular` population. '
             'See logs for more details. Population has been saved anyways'
         )
+
     analyze_population_basic(
         agents_lists=population,
         facilities=facilities,
