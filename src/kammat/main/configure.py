@@ -516,14 +516,6 @@ def populate_default_config(
             prev_config['analysis']['output_pt_stops_counts_path'],
             must_exist=check_paths_existence
         )
-        config['comparison']['pt_net_counts_path'] = validate_path(
-            prev_config['analysis']['output_pt_net_counts_path'],
-            must_exist=check_paths_existence
-        )
-        config['comparison']['pt_stops_counts_path'] = validate_path(
-            prev_config['analysis']['output_pt_stops_counts_path'],
-            must_exist=check_paths_existence
-        )
     config['gis']['launch'] = gis_launch
     if not matsim_launch or not analysis_launch:
         config['analysis']['launch'] = False

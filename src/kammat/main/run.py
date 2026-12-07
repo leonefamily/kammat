@@ -266,6 +266,7 @@ def run_gis(
 
 def main(
         config_path: Optional[Union[str, Path]] = None,
+        config: Optional[Config] = None,
         default_config_save_path: Optional[Union[str, Path]] = None,
         default_config_parent: Optional[Union[str, Path]] = None
 ):
@@ -277,7 +278,7 @@ def main(
             config = default_run_config()
         save_config(config=config, p=default_config_save_path)
 
-    if config_path is not None:
+    if config_path is not None or config is not None:
         functions = {
             "network": run_network,
             "pt": run_pt,
@@ -288,7 +289,8 @@ def main(
             "comparison": run_comparison,
             "gis": run_gis
         }
-        config = load_config(p=config_path)
+        if config is None:
+            config = load_config(p=config_path)
         stages = validate_config(config=config)
         default_run_directories(parent=config['wd']['root'], create=True, exist_ok=True)
         logging.info(f"Stages to run: {stages}")
