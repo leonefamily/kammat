@@ -212,11 +212,12 @@ def default_run_directories(
 
 
 def validate_path(
-        p: Optional[Union[str, Path, PurePath]]
+        p: Optional[Union[str, Path, PurePath]],
+        must_exist: bool = False
 ) -> Optional[Path]:
     if p is None:
         return None
-    if not Path(PurePath(p)).exists():
+    if must_exist and not Path(PurePath(p)).exists():
         raise ValueError('File/directory does not exist')
     return Path(p)
 
@@ -322,91 +323,218 @@ def populate_default_config(
         matsim_launch: bool = False,
         matsim_executable_path: Optional[Union[str, Path]] = None,
         matsim_ram_limit: str = C.matsim.ram_limit,
-        qgis_path: Optional[Union[str, Path]] = None,
+        matsim_remove_iterations_output: bool = C.matsim.remove_iterations_output,
+        analysis_launch: bool = True,
+        an_links_nodes_groups: Optional[str] = None,
+        an_road_links_ids: Optional[str] = None,
+        an_pt_links_ids: Optional[str] = None,
+        an_pt_lines_ids: Optional[str] = None,
+        an_cordon_poly_path: Optional[Union[str, Path]] = None,
+        an_volume_poly_path: Optional[Union[str, Path]] = None,
+        an_output_road_db_flush_interval: Optional[int] = None,
+        comparison_launch: bool = True,
+        comp_network_intensities_path: Optional[Union[str, Path]] = None,
+        comp_intersection_intensities_path: Optional[Union[str, Path]] = None,
         previous_run_config_path: Optional[Union[str, Path]] = None,
+        gis_launch: bool = True,
+        qgis_path: Optional[Union[str, Path]] = None,
+        check_paths_existence: bool = True
 ) -> Dict[str, Dict[str, Optional[Union[str, Path, int, float]]]]:
     parent_path = Path(parent).resolve()
     config = default_run_config(parent=parent_path)
     if existing_net_save_path is not None:
-        config['network']['net_save_path'] = validate_path(existing_net_save_path)
+        config['network']['net_save_path'] = validate_path(
+            existing_net_save_path, must_exist=check_paths_existence
+        )
+        config['config']['net_path'] = validate_path(
+            existing_net_save_path, must_exist=check_paths_existence
+        )
         config['network']['lane_definitions_save_path'] = validate_path(
-            existing_lane_definitions_save_path
+            existing_lane_definitions_save_path,
+            must_exist=check_paths_existence
+        )
+        config['config']['lane_definitions_path'] = validate_path(
+            existing_lane_definitions_save_path,
+            must_exist=check_paths_existence
         )
         config['network']['existing'] = True
         config['network']['launch'] = False
     else:
-        config['network']['shp_path'] = validate_path(net_shp_path)
-        config['network']['lane_connections_path'] = validate_path(net_lane_connections_path)
+        config['network']['shp_path'] = validate_path(
+            net_shp_path, must_exist=check_paths_existence
+        )
+        config['network']['lane_connections_path'] = validate_path(
+            net_lane_connections_path, must_exist=check_paths_existence
+        )
         config['network']['nettype'] = net_type
         config['network']['restrict_uturns'] = bool(net_restrict_uturns)
         config['network']['internal_maneuvers'] = net_internal_maneuvers
     if gtfs_path is not None:
-        config['pt']['gtfs_folder'] = validate_path(gtfs_path)
+        config['pt']['gtfs_folder'] = validate_path(
+            gtfs_path, must_exist=check_paths_existence
+        )
         config['pt']['number_of_threads'] = int(kammat_number_of_threads)
     else:
-        config['pt']['output_schedule_path'] = validate_path(existing_pt_schedule_path)
-        config['pt']['output_vehicles_path'] = validate_path(existing_pt_vehicles_path)
+        if existing_pt_schedule_path:
+            config['pt']['output_schedule_path'] = validate_path(
+                existing_pt_schedule_path, must_exist=check_paths_existence
+            )
+            config['config']['schedule_path'] = validate_path(
+                existing_pt_schedule_path, must_exist=check_paths_existence
+            )
+        if existing_pt_vehicles_path:
+            config['pt']['output_vehicles_path'] = validate_path(
+                existing_pt_vehicles_path, must_exist=check_paths_existence
+            )
+            config['config']['vehicles_path'] = validate_path(
+                existing_pt_vehicles_path, must_exist=check_paths_existence
+            )
 
     if existing_pop_xml_path is None:
-        config['population']['variables_path'] = validate_path(pop_variables_path)
+        config['population']['variables_path'] = validate_path(
+            pop_variables_path, must_exist=check_paths_existence
+        )
         config['population']['include_teleported'] = pop_include_teleported
-        config['population']['facilities_path'] = validate_path(pop_facilities_path)
-        config['population']['categories_path'] = validate_path(pop_categories_path)
-        config['population']['diaries_path'] = validate_path(pop_diaries_path)
-        config['population']['distances_path'] = validate_path(pop_distances_path)
-        config['population']['clusters_path'] = validate_path(pop_clusters_path)
-        config['population']['citylog_points_path'] = validate_path(pop_citylog_points_path)
-        config['population']['freight_points_path'] = validate_path(pop_freight_points_path)
-        config['population']['transit_points_path'] = validate_path(pop_transit_points_path)
-        config['population']['staying_path'] = validate_path(pop_staying_path)
-        config['population']['target_probabilities_path'] = validate_path(pop_target_probabilities_path)
-        config['population']['time_courses_path'] = validate_path(pop_time_courses_path)
-        config['population']['city_logistics_path'] = validate_path(pop_city_logistics_path)
-        config['population']['times_path'] = validate_path(pop_times_path)
-        config['population']['modal_split_path'] = validate_path(pop_modal_split_path)
-        config['population']['indices_path'] = validate_path(pop_indices_path)
-        config['population']['relations_path'] = validate_path(pop_relations_path)
-        config['population']['stops_path'] = validate_path(pop_stops_path)
-        config['population']['oneway_flows_path'] = validate_path(pop_oneway_flows_path)
+        config['population']['facilities_path'] = validate_path(
+            pop_facilities_path, must_exist=check_paths_existence
+        )
+        config['population']['categories_path'] = validate_path(
+            pop_categories_path, must_exist=check_paths_existence
+        )
+        config['population']['diaries_path'] = validate_path(
+            pop_diaries_path, must_exist=check_paths_existence
+        )
+        config['population']['distances_path'] = validate_path(
+            pop_distances_path, must_exist=check_paths_existence
+        )
+        config['population']['clusters_path'] = validate_path(
+            pop_clusters_path, must_exist=check_paths_existence
+        )
+        config['population']['citylog_points_path'] = validate_path(
+            pop_citylog_points_path, must_exist=check_paths_existence
+        )
+        config['population']['freight_points_path'] = validate_path(
+            pop_freight_points_path, must_exist=check_paths_existence
+        )
+        config['population']['transit_points_path'] = validate_path(
+            pop_transit_points_path, must_exist=check_paths_existence
+        )
+        config['population']['staying_path'] = validate_path(
+            pop_staying_path, must_exist=check_paths_existence
+        )
+        config['population']['target_probabilities_path'] = validate_path(
+            pop_target_probabilities_path, must_exist=check_paths_existence
+        )
+        config['population']['time_courses_path'] = validate_path(
+            pop_time_courses_path, must_exist=check_paths_existence
+        )
+        config['population']['city_logistics_path'] = validate_path(
+            pop_city_logistics_path, must_exist=check_paths_existence
+        )
+        config['population']['times_path'] = validate_path(
+            pop_times_path, must_exist=check_paths_existence
+        )
+        config['population']['modal_split_path'] = validate_path(
+            pop_modal_split_path, must_exist=check_paths_existence
+        )
+        config['population']['indices_path'] = validate_path(
+            pop_indices_path, must_exist=check_paths_existence
+        )
+        config['population']['relations_path'] = validate_path(
+            pop_relations_path, must_exist=check_paths_existence
+        )
+        config['population']['stops_path'] = validate_path(
+            pop_stops_path, must_exist=check_paths_existence
+        )
+        config['population']['oneway_flows_path'] = validate_path(
+            pop_oneway_flows_path, must_exist=check_paths_existence
+        )
         config['population']['sample'] = float(pop_sample)
-        config['population']['incremental_capacity_allocation_parts'] = int(pop_incremental_capacity_allocation_parts)
+        config['population']['incremental_capacity_allocation_parts'] = int(
+            pop_incremental_capacity_allocation_parts
+        )
         config['population']['ncores'] = int(kammat_number_of_threads)
     else:
-        config['population']['xml_path'] = validate_path(existing_pop_xml_path)
+        config['population']['xml_path'] = validate_path(
+            existing_pop_xml_path, must_exist=check_paths_existence
+        )
+        config['config']['population_path'] = validate_path(
+            existing_pop_xml_path, must_exist=check_paths_existence
+        )
         config['population']['launch'] = False
         config['population']['existing'] = True
     config['config']['number_of_threads'] = int(matsim_number_of_threads)
     config['config']['last_iteration'] = int(matsim_last_iteration)
-    config['config']['scoring_parameters_path'] = validate_path(matsim_scoring_parameters_path)
-    config['config']['minibus_parameters_path'] = validate_path(matsim_minibus_parameters_path)
+    config['config']['scoring_parameters_path'] = validate_path(
+        matsim_scoring_parameters_path, must_exist=check_paths_existence
+    )
+    config['config']['minibus_parameters_path'] = validate_path(
+        matsim_minibus_parameters_path, must_exist=check_paths_existence
+    )
     config['model']['launch'] = matsim_launch
     if matsim_launch and matsim_executable_path is None:
         raise ValueError('MATSim executable path is necessary when run requested')
-    config['model']['executable_path'] = validate_path(matsim_executable_path)
+    config['model']['executable_path'] = validate_path(
+        matsim_executable_path, must_exist=check_paths_existence
+    )
     config['model']['ram_limit'] = matsim_ram_limit
+    config['model']['remove_iterations_output'] = matsim_remove_iterations_output
 
-    if previous_run_config_path is not None:
+    config['analysis']['links_nodes_groups'] = an_links_nodes_groups
+    config['analysis']['road_links_ids'] = an_road_links_ids
+    config['analysis']['pt_links_ids'] = an_pt_links_ids
+    config['analysis']['pt_lines_ids'] = an_pt_lines_ids
+    config['analysis']['cordon_poly_path'] = validate_path(
+        an_cordon_poly_path, must_exist=check_paths_existence
+    )
+    config['analysis']['volume_poly_path'] = validate_path(
+        an_volume_poly_path, must_exist=check_paths_existence
+    )
+    if an_output_road_db_flush_interval:
+        config['analysis']['output_road_db_flush_interval'] = int(
+            an_output_road_db_flush_interval
+        )
+
+    config['comparison']['orig_net_path'] = config['network']['shp_path']
+    config['comparison']['network_intensities_path'] = validate_path(
+        comp_network_intensities_path, must_exist=check_paths_existence
+    )
+    config['comparison']['intersection_intensities_path'] = validate_path(
+        comp_intersection_intensities_path, must_exist=check_paths_existence
+    )
+    if previous_run_config_path and Path(previous_run_config_path).exists():
         prev_config = load_config(previous_run_config_path)
         config['comparison']['prev_net_counts_path'] = validate_path(
-            prev_config['analysis']['output_net_counts_path']
+            prev_config['analysis']['output_net_counts_path'],
+            must_exist=check_paths_existence
         )
         config['comparison']['prev_pt_net_counts_path'] = validate_path(
-            prev_config['analysis']['output_pt_net_counts_path']
+            prev_config['analysis']['output_pt_net_counts_path'],
+            must_exist=check_paths_existence
         )
         config['comparison']['prev_pt_stops_counts_path'] = validate_path(
-            prev_config['analysis']['output_pt_stops_counts_path']
+            prev_config['analysis']['output_pt_stops_counts_path'],
+            must_exist=check_paths_existence
         )
         config['comparison']['pt_net_counts_path'] = validate_path(
-            prev_config['analysis']['output_pt_net_counts_path']
+            prev_config['analysis']['output_pt_net_counts_path'],
+            must_exist=check_paths_existence
         )
         config['comparison']['pt_stops_counts_path'] = validate_path(
-            prev_config['analysis']['output_pt_stops_counts_path']
+            prev_config['analysis']['output_pt_stops_counts_path'],
+            must_exist=check_paths_existence
         )
-    if not matsim_launch:
-        config['analysis']['launch'] = matsim_launch
-        config['comparison']['launch'] = matsim_launch
-        config['gis']['launch'] = matsim_launch
-    else:
+    config['gis']['launch'] = gis_launch
+    if not matsim_launch or not analysis_launch:
+        config['analysis']['launch'] = False
+        config['comparison']['launch'] = False
+        config['gis']['launch'] = False
+    if not comparison_launch:
+        config['gis']['launch'] = False
+
+    if config['gis']['launch']:
         if not sys.platform.lower().startswith('win'):
-            config['gis']['qgis_path'] = validate_path(qgis_path)
+            config['gis']['qgis_path'] = validate_path(
+                qgis_path, must_exist=check_paths_existence
+            )
     return config

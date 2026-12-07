@@ -240,6 +240,31 @@ def get_matsim_progress_from_config(
     return get_matsim_progress_from_data(outdir, iters, percent, precision)
 
 
+def get_output_directory_from_config(
+        config_path: Union[str, Path],
+) -> Optional[Path]:
+    """
+    Parse config and get output folder.
+
+    Parameters
+    ----------
+    config_path : Union[str, Path]
+        Where the current config is located.
+
+    Returns
+    -------
+    Optional[Path]
+        None if not found in the config
+
+    """
+    tree = lxml.etree.parse(str(config_path))
+    for element in tree.getroot().iter():
+        if element.tag == 'param' and element.attrib['name'] == 'outputDirectory':
+            if Path(element.attrib['value']).is_absolute():
+                return Path(element.attrib['value'])
+            return (Path(config_path).parent / element.attrib['value']).resolve()
+
+
 def get_matsim_progress_from_data(
         output_directory: Union[str, Path],
         last_iteration: int,
@@ -271,6 +296,29 @@ def get_matsim_progress_from_data(
     base_result = curr_iters * (100 if percent else 1) / iters
 
     return round(base_result, precision)
+
+
+def remove_iterations_output(
+        config_path: Union[str, Path],
+        size_threshold_mb: Union[int, float] = 10
+):
+    """Remove large .gz files in iterations if outputs are present"""
+    model_root = get_output_directory_from_config(config_path=config_path)
+    may_remove = all(
+        (model_root / file).exists() for file in [
+            'output_events.xml.gz',
+            'output_legs.csv.gz',
+            'output_network.xml.gz',
+            'output_persons.csv.gz',
+            'output_plans.xml.gz',
+            'output_trips.csv.gz'
+        ]
+    )
+    if may_remove:
+        for p in (Path(model_root) / 'ITERS').rglob('*.gz'):
+            if any(suf in ['.xml', '.csv'] for suf in p.suffixes):
+                if p.stat().st_size / 2 ** 20 > size_threshold_mb:
+                    p.unlink(missing_ok=True)
 
 
 # def parse_args(

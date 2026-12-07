@@ -31,7 +31,10 @@ from kammat.defaults.constants import (
 from kammat.input.network.generic import prepare_generic_network
 from kammat.input.network.ceda import prepare_ceda_network
 from kammat.input.population.load import handle_population
-from kammat.model.run import get_matsim_progress_from_config
+from kammat.model.run import (
+    get_matsim_progress_from_config,
+    remove_iterations_output
+)
 
 import PySimpleGUI as sg
 
@@ -285,6 +288,8 @@ def get_full_layout(
         [sg.Text('Simulation step', size=15),
          sg.Slider(range=(1, 30), orientation='h',
                    default_value=1, key='-STEP-', expand_x=True)],
+        [sg.Text('Remove ITER .gz', size=15),
+         sg.Checkbox('', default=True, key='-REMGZ-')],
     ]
 
     ribbon_tt = (
@@ -684,6 +689,7 @@ def check_validity(
         values['-CCLASS-'] if values['-CCLASS-'].strip() != '' else
         None
     )
+    vvs['model']['remove_iterations_output'] = values['-REMGZ-']
 
     # Analysis
     vvs['analysis']['launch'] = values['-ANALYZE-'] if values['-RUNMOD-'] else False
@@ -916,11 +922,26 @@ def run_model(
         f'{cl} "{vvs["model"]["config_path"]}"'
     )
     if not gui:
-        return run_subprocess(command)
+        return run_model_python(command, vvs)
     t = window.start_thread(
-        lambda: run_subprocess(command), '-MODEL_THREAD-'
+        lambda: run_model_python(command, vvs), '-MODEL_THREAD-'
     )
     return t
+
+
+def run_model_python(
+        command: str,
+        vvs: Dict[str, Dict[str, Union[str, int, float]]]
+) -> int:
+    """Combine model with tasks that are in Python and not in Java."""
+    status = run_subprocess(command)
+    if status == 0:
+        if ('remove_iterations_output' in vvs['model']
+                and vvs['model']['remove_iterations_output']):
+            remove_iterations_output(
+                config_path=vvs["model"]["config_path"]
+            )
+    return status
 
 
 def run_analysis(

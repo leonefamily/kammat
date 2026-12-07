@@ -315,7 +315,8 @@ STAGES_ARGUMENTS: Dict[str, List[str]] = {
         "scoring_parameters_path", "minibus_parameters_path"
     ],
     "model": [
-        "launch", "executable_path", "config_path", "ram_limit", "custom_class"
+        "launch", "executable_path", "config_path", "ram_limit", "custom_class",
+        "remove_iterations_output"
     ],
     "analysis": [
         "launch", "events_path", "net_path", "legs_path", "output_transfers_path",
@@ -417,6 +418,7 @@ class MATSim:
     ram_limit: int = 1024
     ram_limit_str: str = '1024m'
     custom_class: str = 'org.matsim.run.RunMatsim'
+    remove_iterations_output: bool = True
     # add predefined earlier
 
 
@@ -424,7 +426,7 @@ class MATSim:
 class Analysis:
     events_path: PurePath = PurePath(DEFAULT_DIRECTORIES['model'] + '/output_events.xml.gz')
     net_path: PurePath = PurePath(DEFAULT_DIRECTORIES['model'] + '/output_network.xml.gz')
-    legs_path: PurePath = PurePath(DEFAULT_DIRECTORIES['model'] + '/output_legs.xml.gz')
+    legs_path: PurePath = PurePath(DEFAULT_DIRECTORIES['model'] + '/output_legs.csv.gz')
     schedule_path: PurePath = PurePath(DEFAULT_DIRECTORIES['model'] + '/output_transitSchedule.xml.gz')
     output_transfers_path: PurePath = PurePath(DEFAULT_DIRECTORIES['analysis'] + '/transfers.csv.gz')
     output_counts_path: PurePath = PurePath(DEFAULT_DIRECTORIES['analysis'] + '/counts.json.gz')
@@ -434,6 +436,7 @@ class Analysis:
     output_pt_net_counts_path: PurePath = PurePath(DEFAULT_DIRECTORIES['analysis'] + '/pt.shp')
     output_pt_stops_counts_path: PurePath = PurePath(DEFAULT_DIRECTORIES['analysis'] + '/pt_stops.shp')
     output_ribbon_diagrams_directory: PurePath = PurePath(DEFAULT_DIRECTORIES['nodes'])
+    output_road_links_intensities_directory: PurePath = PurePath(DEFAULT_DIRECTORIES['road_links'])
     output_road_links_directory: PurePath = PurePath(DEFAULT_DIRECTORIES['road_links'])
     output_pt_links_intensities_directory: PurePath = PurePath(DEFAULT_DIRECTORIES['pt_links'])
     output_pt_lines_intensities_directory: PurePath = PurePath(DEFAULT_DIRECTORIES['pt_links'])

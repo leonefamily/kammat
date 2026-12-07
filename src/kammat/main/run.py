@@ -24,6 +24,7 @@ from kammat.main.configure import (
     populate_default_config, validate_path,
     save_config
 )
+from kammat.model.run import remove_iterations_output
 from kammat.model.utils import (
     get_matsim_version, get_matsim_runnable_class
 )
@@ -202,6 +203,11 @@ def run_model(
         f'{cl} "{config["model"]["config_path"]}"'
     )
     run_command(command=command, stage='model')
+    if ('remove_iterations_output' in config['model']
+            and config['model']['remove_iterations_output']):
+        remove_iterations_output(
+            config_path=config["model"]["config_path"]
+        )
 
 
 def run_analysis(
